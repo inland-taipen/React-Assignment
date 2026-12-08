@@ -6,7 +6,8 @@ export default function TabLayout() {
     <NativeTabs
       backgroundColor="#FFFFFF"
       indicatorColor="#DCEBE3"
-      labelStyle={{ selected: { color: '#1E5945' } }}>
+      iconColor={{ default: '#6B7A72', selected: '#1E5945' }}
+      labelStyle={{ default: { color: '#6B7A72' }, selected: { color: '#1E5945' } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

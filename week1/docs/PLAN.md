@@ -54,28 +54,28 @@ export type Product = {
 };
 ```
 
-Catalog targets: at least 4 categories (5 planned: Stationery, Snacks, Study Gear, Bottles,
-Room Essentials); at least 8 products, at least 2 per category. For the A5 empty-state check,
+Catalog targets: at least 4 categories (6 in use: Stationery, Snacks, Study Gear, Bottles,
+Room Essentials, Lab Essentials); at least 8 products, at least 2 per category. For the A5 empty-state check,
 add a temporary category with no products (or filter to `[]`), then remove it.
 
 ## Milestone checklists
 
 ### A1 — Static home (tag `week1-assignment-1`)
-- [ ] Scaffold Expo app (default template with Expo Router in `src/app`), strip template demo content
-- [ ] SafeAreaView root; header with app name, tagline, campus location in a `flexDirection: 'row'`
-- [ ] TextInput with helpful placeholder (uncontrolled)
-- [ ] ScrollView with "Shop by Category" title and intro text (no cards)
-- [ ] All styles in `StyleSheet.create`; no raw text in View; readable on a small phone
-- [ ] README: how to run, screenshot
+- [x] Scaffold Expo app (default template with Expo Router in `src/app`), strip template demo content
+- [x] SafeAreaView root; header with app name, tagline, campus location in a `flexDirection: 'row'`
+- [x] TextInput with helpful placeholder (uncontrolled)
+- [x] ScrollView with "Shop by Category" title and intro text (no cards)
+- [x] All styles in `StyleSheet.create`; no raw text in View; readable on a small phone
+- [x] README: how to run, screenshot
 
 ### A2 — Interactive home (tag `week1-assignment-2`)
-- [ ] `searchQuery` state with `value` / `onChangeText`
-- [ ] Clear button shown only when input is not empty
-- [ ] "Searching for: …" shown when `searchQuery.trim()` is not empty (no filtering)
-- [ ] `categories.ts` with `Category` type and 4+ categories
-- [ ] `CategoryCard` props: `category: Category`, `onPress`; image, name, accessible Pressable
-- [ ] Grid of 2 or 3 columns from `categories.map` with `key={category.id}` and `flexWrap`
-- [ ] Tap shows Alert with that category's name
+- [x] `searchQuery` state with `value` / `onChangeText`
+- [x] Clear button shown only when input is not empty
+- [x] "Searching for: …" shown when `searchQuery.trim()` is not empty (no filtering)
+- [x] `categories.ts` with `Category` type and 4+ categories
+- [x] `CategoryCard` props: `category: Category`, `onPress`; image, name, accessible Pressable
+- [x] Grid of 2 or 3 columns from `categories.map` with `key={category.id}` and `flexWrap`
+- [x] Tap shows Alert with that category's name
 
 ### A3 — Navigation (tag `week1-assignment-3`)
 - [ ] Root `_layout.tsx` is a Stack; `(tabs)/_layout.tsx` has Home and Explore tabs

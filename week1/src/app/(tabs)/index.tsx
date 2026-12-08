@@ -1,7 +1,21 @@
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CategoryCard from '../../components/CategoryCard';
+import { categories, Category } from '../../data/categories';
+
 export default function HomeScreen() {
+  // What the student has typed in the search box.
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Search text without spaces at the start or end.
+  const trimmedQuery = searchQuery.trim();
+
+  function handleCategoryPress(category: Category) {
+    Alert.alert(category.name, `You picked ${category.name}. Products are coming soon.`);
+  }
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       {/* Header: logo badge next to app name and tagline */}
@@ -24,14 +38,35 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Search box (not connected to state yet) */}
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search pens, snacks, bottles, lamps..."
-          placeholderTextColor="#6B7A72"
-          returnKeyType="search"
-          accessibilityLabel="Search campus essentials"
-        />
+        {/* Controlled search box: the text always comes from searchQuery */}
+        <View style={styles.searchRow}>
+          <TextInput
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search pens, snacks, bottles, lamps..."
+            placeholderTextColor="#6B7A72"
+            returnKeyType="search"
+            accessibilityLabel="Search campus essentials"
+          />
+          {/* Clear button only shows when something is typed */}
+          {searchQuery.length > 0 && (
+            <Pressable
+              style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}
+              onPress={() => setSearchQuery('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search">
+              <Text style={styles.clearText}>Clear</Text>
+            </Pressable>
+          )}
+        </View>
+
+        {/* Preview of the search (no filtering yet) */}
+        {trimmedQuery.length > 0 && (
+          <Text style={styles.searchPreview} numberOfLines={1}>
+            Searching for: {trimmedQuery}
+          </Text>
+        )}
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -41,6 +76,13 @@ export default function HomeScreen() {
           study sessions, gear for labs, bottles for long days and essentials for your hostel
           room.
         </Text>
+
+        {/* Category grid built from the categories array */}
+        <View style={styles.grid}>
+          {categories.map((category) => (
+            <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
+          ))}
+        </View>
 
         <View style={styles.infoBox}>
           <Text style={styles.infoTitle}>Store hours</Text>
@@ -131,14 +173,43 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#FFFFFF',
   },
-  searchInput: {
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 16,
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
+  },
+  searchInput: {
+    flex: 1,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
     color: '#1F2A24',
+  },
+  clearButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  clearText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1E5945',
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  searchPreview: {
+    marginTop: 10,
+    fontSize: 15,
+    color: '#F2B705',
+    fontWeight: '600',
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: 16,
   },
   scrollContent: {
     padding: 20,
