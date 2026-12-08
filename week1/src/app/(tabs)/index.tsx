@@ -1,19 +1,23 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '../../components/CategoryCard';
 import { categories, Category } from '../../data/categories';
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   // What the student has typed in the search box.
   const [searchQuery, setSearchQuery] = useState('');
 
   // Search text without spaces at the start or end.
   const trimmedQuery = searchQuery.trim();
 
+  // Open the category screen for the tapped card, e.g. /category/snacks.
   function handleCategoryPress(category: Category) {
-    Alert.alert(category.name, `You picked ${category.name}. Products are coming soon.`);
+    router.push({ pathname: '/category/[id]', params: { id: category.id } });
   }
 
   return (

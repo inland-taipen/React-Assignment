@@ -22,17 +22,20 @@ the iOS simulator.
 |---|---|
 | `week1-assignment-1` | Static Home: header with app name, tagline and campus pickup location, a search box, and a scrollable "Shop by Category" section |
 | `week1-assignment-2` | Search box tied to state with a Clear button and a "Searching for: ..." preview; 6 categories from typed local data shown as a 2-column grid of reusable `CategoryCard`s; tapping a card shows an Alert |
+| `week1-assignment-3` | Navigation: tapping a category pushes `/category/[id]`; one dynamic screen shows the selected category (title, photo, "Products coming next"); an unknown ID such as `/category/999` shows "Category not found"; Back returns to Home |
 
 ## Project structure
 
 ```text
 src/
   app/
-    _layout.tsx         # root Stack
+    _layout.tsx         # root Stack (tabs + category screen)
     (tabs)/
       _layout.tsx       # bottom tabs: Home, Explore
       index.tsx         # Home screen
       explore.tsx       # Explore screen
+    category/
+      [id].tsx          # one screen for every category
   components/
     CategoryCard.tsx    # one tappable category card
   data/
@@ -59,6 +62,25 @@ docs/
 - Home renders the grid with `categories.map` and `key={category.id}`, wrapping into 2 columns with `flexWrap`
 - Tapping a card shows an Alert with that category's name
 
+## Assignment 3 checklist
+
+- `src/app/_layout.tsx` is a Stack; `src/app/(tabs)/_layout.tsx` keeps the native Home and Explore tabs
+- One dynamic screen, `src/app/category/[id].tsx`, handles every category
+- Home calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })` (this replaced the A2 Alert)
+- The category screen reads `id` with `useLocalSearchParams<{ id: string }>()` and looks it up with `categories.find(item => item.id === id)`
+- The header title is `category?.name ?? 'Category'`
+- An unknown ID shows "Category not found" with a Back to Home button; the header Back button returns to Home
+
+## Navigation flow
+
+```text
+Tabs (Home, Explore)
+  Home --tap category card--> /category/[id]  (pushed on the root Stack, no tab bar)
+                                 found     -> category name, photo, "Products coming next"
+                                 not found -> "Category not found" + Back to Home
+  <--Back------------------------
+```
+
 ## Screenshots
 
 ### Assignment 1
@@ -75,6 +97,12 @@ menu, not part of the app.
 | Category grid | Search preview and Clear | Category Alert |
 |---|---|---|
 | <img src="docs/screenshots/a2-grid.jpeg" width="220" alt="Home screen with a 2-column grid of category cards with photos" /> | <img src="docs/screenshots/a2-search.jpeg" width="220" alt="Search box with St typed, a Clear button and a Searching for St preview" /> | <img src="docs/screenshots/a2-alert.jpeg" width="220" alt="Alert saying You picked Stationery, products are coming soon" /> |
+
+### Assignment 3
+
+| Category screen (phone) | Unknown ID `/category/999` (web preview) |
+|---|---|
+| <img src="docs/screenshots/a3-category.jpeg" width="220" alt="Study Gear category screen with header title, photo, category ID and Products coming next box" /> | <img src="docs/screenshots/a3-not-found.png" width="420" alt="Category not found screen with the fallback title Category and a Back to Home button" /> |
 
 ## Photo credits
 

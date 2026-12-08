@@ -78,12 +78,12 @@ add a temporary category with no products (or filter to `[]`), then remove it.
 - [x] Tap shows Alert with that category's name
 
 ### A3 — Navigation (tag `week1-assignment-3`)
-- [ ] Root `_layout.tsx` is a Stack; `(tabs)/_layout.tsx` has Home and Explore tabs
-- [ ] `category/[id].tsx` (one file for all categories)
-- [ ] Home calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })` instead of the Alert
-- [ ] Typed `useLocalSearchParams<{ id: string }>()`, `categories.find(...)`
-- [ ] `Stack.Screen` title is `category?.name ?? 'Category'`; "products coming next" placeholder
-- [ ] `/category/999` shows "Category not found"; Back returns to Home
+- [x] Root `_layout.tsx` is a Stack; `(tabs)/_layout.tsx` has Home and Explore tabs
+- [x] `category/[id].tsx` (one file for all categories)
+- [x] Home calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })` instead of the Alert
+- [x] Typed `useLocalSearchParams<{ id: string }>()`, `categories.find(...)`
+- [x] `Stack.Screen` title is `category?.name ?? 'Category'`; "products coming next" placeholder
+- [x] `/category/999` shows "Category not found"; Back returns to Home
 
 ### A4 — Products (tag `week1-assignment-4`)
 - [ ] `products.ts` with `Product` type, 8+ products, every `categoryId` valid
