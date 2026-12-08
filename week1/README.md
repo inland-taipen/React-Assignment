@@ -180,11 +180,17 @@ menu, not part of the app.
 |---|---|
 | <img src="docs/screenshots/a3-category.jpeg" width="220" alt="Study Gear category screen with header title, photo, category ID and Products coming next box" /> | <img src="docs/screenshots/a3-not-found.png" width="420" alt="Category not found screen with the fallback title Category and a Back to Home button" /> |
 
-### Assignments 4 and 5
+### Assignment 4
 
-| Products (2 per row) | ADD Alert | Empty category (valid ID) | Unknown ID `/category/999` (web preview) |
-|---|---|---|---|
-| <img src="docs/screenshots/a5-products.jpeg" width="200" alt="Stationery screen with 2 products side by side, each with photo, name, pack size, rupee price and ADD" /> | <img src="docs/screenshots/a5-add-alert.jpeg" width="200" alt="Alert titled Spiral Notebook saying the cart is coming soon" /> | <img src="docs/screenshots/a5-empty.jpeg" width="200" alt="Lab Essentials screen showing 0 products and No products yet" /> | <img src="docs/screenshots/a5-not-found.png" width="320" alt="Centred Category not found view with a question mark badge and Back to Home button" /> |
+| Category products | ADD Alert |
+|---|---|
+| <img src="docs/screenshots/a4-products.jpeg" width="220" alt="Stationery screen with 2 product cards, each with photo, name, pack size, rupee price and ADD" /> | <img src="docs/screenshots/a4-add-alert.jpeg" width="220" alt="Alert titled Spiral Notebook saying the cart is coming soon" /> |
+
+### Assignment 5
+
+| FlatList, 2 per row | Empty category (valid ID) | Unknown ID `/category/999` (web preview) |
+|---|---|---|
+| <img src="docs/screenshots/a5-products.jpeg" width="200" alt="Stationery screen with the FlatList header showing photo, name and 2 products, and 2 cards in one row" /> | <img src="docs/screenshots/a5-empty.jpeg" width="200" alt="Lab Essentials screen showing 0 products and No products yet" /> | <img src="docs/screenshots/a5-not-found.png" width="320" alt="Centred Category not found view with a question mark badge and Back to Home button" /> |
 
 ## Photo credits
 
