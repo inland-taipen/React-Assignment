@@ -56,7 +56,7 @@ export type Product = {
 
 Catalog targets: at least 4 categories (6 in use: Stationery, Snacks, Study Gear, Bottles,
 Room Essentials, Lab Essentials); at least 8 products, at least 2 per category. For the A5 empty-state check,
-add a temporary category with no products (or filter to `[]`), then remove it.
+Lab Essentials is kept with no products on purpose, so no temporary test data is needed.
 
 ## Milestone checklists
 
@@ -86,12 +86,12 @@ add a temporary category with no products (or filter to `[]`), then remove it.
 - [x] `/category/999` shows "Category not found"; Back returns to Home
 
 ### A4 — Products (tag `week1-assignment-4`)
-- [ ] `products.ts` with `Product` type, 8+ products, every `categoryId` valid
-- [ ] `ProductCard` props: `product: Product`, `onAdd: (product: Product) => void`
-- [ ] Name (max 2 lines via `numberOfLines`), image, quantity, `₹` price, ADD Pressable
-- [ ] Category screen: `products.filter(p => p.categoryId === id)` rendered with ScrollView + map
-- [ ] ADD shows an Alert naming the product, saying cart is coming soon
-- [ ] Unknown category handling still works
+- [x] `products.ts` with `Product` type, 8+ products, every `categoryId` valid
+- [x] `ProductCard` props: `product: Product`, `onAdd: (product: Product) => void`
+- [x] Name (max 2 lines via `numberOfLines`), image, quantity, `₹` price, ADD Pressable
+- [x] Category screen: `products.filter(p => p.categoryId === id)` rendered with ScrollView + map
+- [x] ADD shows an Alert naming the product, saying cart is coming soon
+- [x] Unknown category handling still works
 
 ### A5 — FlatList and polish (tag `week1-assignment-5`)
 - [ ] FlatList with `data`, `renderItem={({ item }) => ...}`, `keyExtractor={item => item.id}`, `numColumns={2}`

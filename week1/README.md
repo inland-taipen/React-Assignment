@@ -23,6 +23,7 @@ the iOS simulator.
 | `week1-assignment-1` | Static Home: header with app name, tagline and campus pickup location, a search box, and a scrollable "Shop by Category" section |
 | `week1-assignment-2` | Search box tied to state with a Clear button and a "Searching for: ..." preview; 6 categories from typed local data shown as a 2-column grid of reusable `CategoryCard`s; tapping a card shows an Alert |
 | `week1-assignment-3` | Navigation: tapping a category pushes `/category/[id]`; one dynamic screen shows the selected category (title, photo, "Products coming next"); an unknown ID such as `/category/999` shows "Category not found"; Back returns to Home |
+| `week1-assignment-4` | Products: typed `Product` data linked to categories by `categoryId`; reusable `ProductCard` (photo, name, pack size, ₹ price, ADD); each category lists only its own products with `filter` + ScrollView + `map`; ADD shows a "cart coming soon" Alert |
 
 ## Project structure
 
@@ -38,8 +39,10 @@ src/
       [id].tsx          # one screen for every category
   components/
     CategoryCard.tsx    # one tappable category card
+    ProductCard.tsx     # one product tile with an ADD button
   data/
     categories.ts       # Category type + category list
+    products.ts         # Product type + product list
 docs/
   PLAN.md               # milestone plan
   screenshots/
@@ -71,12 +74,22 @@ docs/
 - The header title is `category?.name ?? 'Category'`
 - An unknown ID shows "Category not found" with a Back to Home button; the header Back button returns to Home
 
+## Assignment 4 checklist
+
+- `src/data/products.ts` exports the `Product` type and 10 products, 2 in each of 5 categories; every `categoryId` matches a real category `id`
+- Lab Essentials deliberately has no products yet
+- `src/components/ProductCard.tsx` takes `product: Product` and `onAdd: (product: Product) => void`
+- Each card shows the photo, the name (at most 2 lines), the pack size, the price with ₹ added in the UI, and an ADD button
+- The category screen uses `products.filter(product => product.categoryId === id)` and renders the result with ScrollView + `map` and `key={product.id}`
+- ADD shows an Alert with that product's name saying the cart is coming soon; there is no cart state
+- Unknown category IDs still show "Category not found"
+
 ## Navigation flow
 
 ```text
 Tabs (Home, Explore)
   Home --tap category card--> /category/[id]  (pushed on the root Stack, no tab bar)
-                                 found     -> category name, photo, "Products coming next"
+                                 found     -> category name, photo, its products (ADD -> Alert)
                                  not found -> "Category not found" + Back to Home
   <--Back------------------------
 ```
@@ -117,3 +130,18 @@ loads them from this GitHub repo, because Wikimedia blocks image requests from A
 | Bottles | [Multiple reusable water bottles](https://commons.wikimedia.org/wiki/File:Multiple_reusable_water_bottles.jpg) | Worlds Direction | CC0 |
 | Room Essentials | [Lamp with a lampshade illuminated by sunlight](https://commons.wikimedia.org/wiki/File:Lamp_with_a_lampshade_illuminated_by_sunlight.jpg) | LoMit | CC BY-SA 4.0 |
 | Lab Essentials | [Laboratory protection goggles](https://commons.wikimedia.org/wiki/File:Laboratory_protection_goggles-blue.jpg) | Lilly_M | CC BY-SA 3.0 |
+
+Product photos, also from Wikimedia Commons, kept in `assets/products/`:
+
+| Product | Photo | Author | Licence |
+|---|---|---|---|
+| Spiral Notebook | [Spiral binded notebook](https://commons.wikimedia.org/wiki/File:Spiral_binded_notebook_prepared_for_training_at_vijayapura_agriculture_training_institute.jpg) | Mallikarjunasj | CC BY-SA 3.0 |
+| Blue Gel Pens | [Gel pen](https://commons.wikimedia.org/wiki/File:Gel_pen.jpg) | Akshaya govindasamy | CC BY-SA 4.0 |
+| Masala Instant Noodles | [Alu Mimi Darjeeling](https://commons.wikimedia.org/wiki/File:Alu_Mimi_Darjeeling.jpg) | Sumit Surai | CC BY-SA 4.0 |
+| Butter Cookies Tin | [Koekjestrommel open](https://commons.wikimedia.org/wiki/File:Koekjestrommel_open.jpg) | Pudding4brains | Public domain |
+| Geometry Box | [Estoig geomètric](https://commons.wikimedia.org/wiki/File:Estoig_geom%C3%A8tric.jpg) | Paucabot | CC BY-SA 4.0 |
+| USB Flash Drive 32 GB | [Supertalent USB-Stick](https://commons.wikimedia.org/wiki/File:Supertalent_USB-Stick.jpg) | Afrank99 | CC BY-SA 3.0 |
+| Insulated Steel Bottle | [Stainless Steel Water Bottle](https://commons.wikimedia.org/wiki/File:Stainless_Steel_Water_Bottle.jpg) | Gannu03 | CC BY-SA 4.0 |
+| Hot and Cold Lunch Flask | [Japanese vacuum flask](https://commons.wikimedia.org/wiki/File:Japanese_vacuum_flask.jpg) | Petey21 | CC0 |
+| Extension Board | [Power strips with extension cord](https://commons.wikimedia.org/wiki/File:Power_strips_with_extension_cord.jpg) | Dmitry Makeev | CC BY-SA 4.0 |
+| Twin Bell Alarm Clock | [Classic alarm clock](https://commons.wikimedia.org/wiki/File:Classic_alarm_clock_20180513.jpg) | Santeri Viinamäki | CC BY-SA 4.0 |
