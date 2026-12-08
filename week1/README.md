@@ -61,12 +61,20 @@ docs/
 
 ## Screenshots
 
-Assignment 1 on Android (Expo Go). The gear button in the top right is Expo Go's developer
+### Assignment 1
+
+On Android (Expo Go). The gear button in the top right is Expo Go's developer
 menu, not part of the app.
 
 | Home | Typing in search | Scrolled |
 |---|---|---|
 | <img src="docs/screenshots/a1-home.jpeg" width="220" alt="Home screen with header, search box and Shop by Category section" /> | <img src="docs/screenshots/a1-search.jpeg" width="220" alt="Search box with text typed and keyboard open" /> | <img src="docs/screenshots/a1-scrolled.jpeg" width="220" alt="Home screen scrolled to the store hours and exam tip" /> |
+
+### Assignment 2
+
+| Category grid | Search preview and Clear | Category Alert |
+|---|---|---|
+| <img src="docs/screenshots/a2-grid.jpeg" width="220" alt="Home screen with a 2-column grid of category cards with photos" /> | <img src="docs/screenshots/a2-search.jpeg" width="220" alt="Search box with St typed, a Clear button and a Searching for St preview" /> | <img src="docs/screenshots/a2-alert.jpeg" width="220" alt="Alert saying You picked Stationery, products are coming soon" /> |
 
 ## Photo credits
 
