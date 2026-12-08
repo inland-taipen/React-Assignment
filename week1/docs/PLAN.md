@@ -98,8 +98,8 @@ Lab Essentials is kept with no products on purpose, so no temporary test data is
 - [x] `columnWrapperStyle` for even two-column cards; title and count in `ListHeaderComponent`
 - [x] `ListEmptyComponent` for a valid category with zero products
 - [x] Unknown category shows a different not-found view
-- [ ] Regression pass on phone: tabs, back, search preview, category grid, ADD alerts
-- [ ] README: navigation flow, folder tree, TS models, test scenarios, screenshots (A4/A5 screenshots pending)
+- [x] Regression pass on phone: tabs, back, search preview, category grid, ADD alerts
+- [x] README: navigation flow, folder tree, TS models, test scenarios, screenshots
 
 ## Regression test scenarios (run before every tag)
 1. App opens on Home without errors; header, search and categories are visible.

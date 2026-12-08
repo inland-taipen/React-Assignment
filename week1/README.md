@@ -182,9 +182,9 @@ menu, not part of the app.
 
 ### Assignments 4 and 5
 
-| Products (2 per row) | ADD Alert | Empty category | Unknown ID |
+| Products (2 per row) | ADD Alert | Empty category (valid ID) | Unknown ID `/category/999` (web preview) |
 |---|---|---|---|
-| _a5-products.jpeg_ | _a5-add-alert.jpeg_ | _a5-empty.jpeg_ | _a5-not-found.jpeg_ |
+| <img src="docs/screenshots/a5-products.jpeg" width="200" alt="Stationery screen with 2 products side by side, each with photo, name, pack size, rupee price and ADD" /> | <img src="docs/screenshots/a5-add-alert.jpeg" width="200" alt="Alert titled Spiral Notebook saying the cart is coming soon" /> | <img src="docs/screenshots/a5-empty.jpeg" width="200" alt="Lab Essentials screen showing 0 products and No products yet" /> | <img src="docs/screenshots/a5-not-found.png" width="320" alt="Centred Category not found view with a question mark badge and Back to Home button" /> |
 
 ## Photo credits
 
