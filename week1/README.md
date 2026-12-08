@@ -24,6 +24,7 @@ the iOS simulator.
 | `week1-assignment-2` | Search box tied to state with a Clear button and a "Searching for: ..." preview; 6 categories from typed local data shown as a 2-column grid of reusable `CategoryCard`s; tapping a card shows an Alert |
 | `week1-assignment-3` | Navigation: tapping a category pushes `/category/[id]`; one dynamic screen shows the selected category (title, photo, "Products coming next"); an unknown ID such as `/category/999` shows "Category not found"; Back returns to Home |
 | `week1-assignment-4` | Products: typed `Product` data linked to categories by `categoryId`; reusable `ProductCard` (photo, name, pack size, ₹ price, ADD); each category lists only its own products with `filter` + ScrollView + `map`; ADD shows a "cart coming soon" Alert |
+| `week1-assignment-5` | Final: the product list is a 2-column `FlatList` with a header (photo, name, product count); a real category with no products shows an empty message, which is different from the "Category not found" view; README with models, flow and test scenarios |
 
 ## Project structure
 
@@ -84,15 +85,77 @@ docs/
 - ADD shows an Alert with that product's name saying the cart is coming soon; there is no cart state
 - Unknown category IDs still show "Category not found"
 
+## Assignment 5 checklist
+
+- The category screen renders `categoryProducts` with a `FlatList`: `data`, `renderItem={({ item }) => ...}`, `keyExtractor={(item) => item.id}` and `numColumns={2}`
+- `columnWrapperStyle` spaces the two cards in each row evenly
+- `ListHeaderComponent` shows the category photo, name and product count
+- `ListEmptyComponent` shows "No products yet" for a real category with zero products (Lab Essentials)
+- An unknown ID shows a different, centred "Category not found" view with a Back to Home button
+- ADD still only shows an Alert; there is no cart
+- The category screen uses `SafeAreaView` with `edges={['bottom', 'left', 'right']}`, because the Stack header already covers the top
+
+## TypeScript models
+
+```ts
+// src/data/categories.ts
+export type Category = {
+  id: string;
+  name: string;
+  image: string; // photo URL
+};
+
+// src/data/products.ts
+export type Product = {
+  id: string;
+  categoryId: string; // matches Category.id
+  name: string;
+  price: number;      // rupees; "₹" is added in the UI
+  quantity: string;   // pack size, e.g. "Pack of 5"
+  image: string;      // photo URL
+};
+```
+
+Component props:
+
+```ts
+type CategoryCardProps = { category: Category; onPress: (category: Category) => void };
+type ProductCardProps = { product: Product; onAdd: (product: Product) => void };
+```
+
+`categories.find` returns one category (or `undefined`) for the route `id`;
+`products.filter` returns every product whose `categoryId` matches it (possibly none).
+
 ## Navigation flow
 
 ```text
-Tabs (Home, Explore)
-  Home --tap category card--> /category/[id]  (pushed on the root Stack, no tab bar)
-                                 found     -> category name, photo, its products (ADD -> Alert)
-                                 not found -> "Category not found" + Back to Home
-  <--Back------------------------
+Root Stack
+├── (tabs)                      bottom tabs
+│   ├── Home      /             search preview + category grid
+│   └── Explore   /explore
+└── category/[id]               pushed on top of the tabs (no tab bar, has a Back arrow)
+        found, has products  -> header + 2-column product list (ADD -> Alert)
+        found, no products   -> header + "No products yet"
+        not found            -> "Category not found" + Back to Home
+
+Home --tap card--> router.push('/category/[id]', { id })   --Back--> Home
 ```
+
+## Test scenarios
+
+| # | Steps | Expected |
+|---|---|---|
+| 1 | Open the app | Home shows the header, pickup row, search box and 6 category cards |
+| 2 | Type "pens" in search | Clear button and "Searching for: pens" appear; nothing is filtered |
+| 3 | Type only spaces | Clear appears, the preview does not |
+| 4 | Tap Clear | Search box empties; Clear and preview disappear |
+| 5 | Tap each category card | Its own screen opens with the right title and photo |
+| 6 | Open Stationery | Only Spiral Notebook and Blue Gel Pens, 2 per row, "2 products" in the header |
+| 7 | Tap ADD on any product | Alert names that product and says the cart is coming soon |
+| 8 | Open Lab Essentials | Header shows "0 products" and "No products yet" |
+| 9 | Open `/category/999` | Title "Category", centred "Category not found", Back to Home works |
+| 10 | Press Back from a category | Returns to Home with the search text unchanged |
+| 11 | Switch to Explore and back | Both tabs still work |
 
 ## Screenshots
 
@@ -116,6 +179,12 @@ menu, not part of the app.
 | Category screen (phone) | Unknown ID `/category/999` (web preview) |
 |---|---|
 | <img src="docs/screenshots/a3-category.jpeg" width="220" alt="Study Gear category screen with header title, photo, category ID and Products coming next box" /> | <img src="docs/screenshots/a3-not-found.png" width="420" alt="Category not found screen with the fallback title Category and a Back to Home button" /> |
+
+### Assignments 4 and 5
+
+| Products (2 per row) | ADD Alert | Empty category | Unknown ID |
+|---|---|---|---|
+| _a5-products.jpeg_ | _a5-add-alert.jpeg_ | _a5-empty.jpeg_ | _a5-not-found.jpeg_ |
 
 ## Photo credits
 

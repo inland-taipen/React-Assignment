@@ -94,12 +94,12 @@ Lab Essentials is kept with no products on purpose, so no temporary test data is
 - [x] Unknown category handling still works
 
 ### A5 — FlatList and polish (tag `week1-assignment-5`)
-- [ ] FlatList with `data`, `renderItem={({ item }) => ...}`, `keyExtractor={item => item.id}`, `numColumns={2}`
-- [ ] `columnWrapperStyle` for even two-column cards; title and count in `ListHeaderComponent`
-- [ ] `ListEmptyComponent` for a valid category with zero products
-- [ ] Unknown category shows a different not-found view
-- [ ] Regression pass: tabs, back, search preview, category grid, ADD alerts
-- [ ] README: navigation flow, folder tree, TS models, test scenarios, screenshots
+- [x] FlatList with `data`, `renderItem={({ item }) => ...}`, `keyExtractor={item => item.id}`, `numColumns={2}`
+- [x] `columnWrapperStyle` for even two-column cards; title and count in `ListHeaderComponent`
+- [x] `ListEmptyComponent` for a valid category with zero products
+- [x] Unknown category shows a different not-found view
+- [ ] Regression pass on phone: tabs, back, search preview, category grid, ADD alerts
+- [ ] README: navigation flow, folder tree, TS models, test scenarios, screenshots (A4/A5 screenshots pending)
 
 ## Regression test scenarios (run before every tag)
 1. App opens on Home without errors; header, search and categories are visible.

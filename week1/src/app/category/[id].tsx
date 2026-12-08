@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '../../components/ProductCard';
 import { categories } from '../../data/categories';
@@ -22,35 +23,44 @@ export default function CategoryScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    // The Stack header already covers the top, so only the other edges need safe-area padding.
+    <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
       {/* Header title: the category name, or "Category" if it wasn't found */}
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
       {category ? (
-        <ScrollView contentContainerStyle={styles.content}>
-          <Image source={{ uri: category.image }} style={styles.banner} />
-          <Text style={styles.title}>{category.name}</Text>
-          <Text style={styles.countText}>
-            {categoryProducts.length} {categoryProducts.length === 1 ? 'product' : 'products'}
-          </Text>
-
-          {categoryProducts.length > 0 ? (
-            <View style={styles.grid}>
-              {categoryProducts.map((product) => (
-                <ProductCard key={product.id} product={product} onAdd={handleAdd} />
-              ))}
+        <FlatList
+          data={categoryProducts}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <ProductCard product={item} onAdd={handleAdd} />}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.content}
+          // Shown above the products: photo, name and how many products there are.
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              <Image source={{ uri: category.image }} style={styles.banner} />
+              <Text style={styles.title}>{category.name}</Text>
+              <Text style={styles.countText}>
+                {categoryProducts.length} {categoryProducts.length === 1 ? 'product' : 'products'}
+              </Text>
             </View>
-          ) : (
-            <View style={styles.placeholderBox}>
-              <Text style={styles.placeholderTitle}>No products yet</Text>
-              <Text style={styles.placeholderText}>
+          }
+          // Shown instead of products when this real category has none.
+          ListEmptyComponent={
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No products yet</Text>
+              <Text style={styles.emptyText}>
                 {category.name} items are being stocked. Check back soon.
               </Text>
             </View>
-          )}
-        </ScrollView>
+          }
+        />
       ) : (
         <View style={styles.notFound}>
+          <View style={styles.notFoundIcon}>
+            <Text style={styles.notFoundIconText}>?</Text>
+          </View>
           <Text style={styles.notFoundTitle}>Category not found</Text>
           <Text style={styles.notFoundText}>
             We couldn&apos;t find a category with ID &quot;{id ?? 'unknown'}&quot;.
@@ -64,7 +74,7 @@ export default function CategoryScreen() {
           </Pressable>
         </View>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -94,27 +104,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#6B7A72',
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginTop: 16,
+  listHeader: {
+    marginBottom: 16,
   },
-  placeholderBox: {
-    marginTop: 20,
+  row: {
+    justifyContent: 'space-between',
+  },
+  emptyBox: {
     padding: 16,
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#EADFC8',
   },
-  placeholderTitle: {
+  emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
     color: '#1E5945',
     marginBottom: 6,
   },
-  placeholderText: {
+  emptyText: {
     fontSize: 15,
     lineHeight: 22,
     color: '#45524B',
@@ -124,6 +133,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+  },
+  notFoundIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#F2B705',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  notFoundIconText: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#1E5945',
   },
   notFoundTitle: {
     fontSize: 22,
