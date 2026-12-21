@@ -14,6 +14,7 @@ Brief: [2.md](2.md).
 | `assignment-6` | Relational schema (`category` 1 → N `products`) with identity keys, constraints and RLS; controlled constraint tests. The app still uses its local arrays. |
 | `assignment-7` | Seeded catalogue (6 categories, 16 products, ids resolved by category name, re-runnable without duplicates) and SQL query exercises with recorded results. |
 | `assignment-8` | Read-only Data API: SELECT-only grants for `anon`/`authenticated`, one SELECT policy per table (unavailable products hidden), Postman collection and CLI checker, denied guest write. |
+| `assignment-9` | Expo connected to Supabase (`utils/supabase.ts`, env vars). Home fetches categories live with loading, error and empty states, and ignores stale responses. The category screen still uses local products, aligned to the DB ids (checkpoint). |
 
 ## Database schema (Assignment 6)
 
@@ -244,6 +245,72 @@ Save redacted results and screenshots in [docs/test-evidence/](docs/test-evidenc
 or crop the key and the project ref, and never export a Postman environment with values
 filled in.
 
+## Live Home categories (Assignment 9)
+
+### Setup
+
+1. Install dependencies from the **repo root**: `npm install`. `@supabase/supabase-js` is
+   in the shared `package.json`.
+2. From the repo root: `cp week2/.env.example .env`, then fill in your project URL and
+   **publishable** key. Expo reads `.env` from the project root, and the root `.gitignore`
+   ignores it.
+3. `npm run week2`. Restart Expo after changing `.env`, because `EXPO_PUBLIC_` values are
+   inlined at bundle time.
+
+```text
+EXPO_PUBLIC_SUPABASE_URL=      # https://<ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=      # publishable key only
+```
+
+### How it works
+
+- [utils/supabase.ts](utils/supabase.ts) reads both variables and creates one shared
+  client. If either is missing, or the URL isn't `https://` (or a local `http://localhost`
+  stack), it exports `supabase = null` and a readable `supabaseConfigError` instead of
+  throwing. Home shows that message in its error box, so the app doesn't crash.
+  Sessions are turned off because the app has no login.
+- [src/types/category.ts](src/types/category.ts) holds `CategoryRow` (the DB shape,
+  `id: number`), `Category` (the app shape, `id: string`) and `toCategory`, which converts the
+  numeric id to a string. Route params are always strings (`/category/3` gives `"3"`), so
+  storing string ids keeps navigation and comparisons consistent.
+- Home ([src/app/(tabs)/index.tsx](src/app/(tabs)/index.tsx)):
+  - `useEffect(..., [attempt])` runs once per mount. `attempt` only changes when the user
+    presses **Try again**.
+  - The query selects only `id, name, image` and orders by `id`.
+  - A local `ignore` flag is set in the effect cleanup. A response that arrives after Home
+    unmounts, or after a newer request started, is dropped instead of setting stale state.
+  - `status` is `'loading' | 'error' | 'ready'`:
+    - **loading:** spinner and "Loading categories...".
+    - **error:** "Couldn't load categories" with the Supabase or network message, plus
+      Try again. Missing config shows the setup message.
+    - **ready with 0 rows:** "No categories yet".
+    - **ready:** the same reusable `CategoryCard` grid as A5.
+  - There is **no fallback to local arrays**. If Supabase fails, the error is shown.
+- Search preview, Clear button, tabs and card → `/category/[id]` navigation are unchanged.
+
+### Checkpoint limitation (fixed in A10)
+
+The category screen still reads products from `src/data/products.ts`. Those local records now
+use the seeded database category ids (`'1'`–`'6'`) instead of A5's slugs (`'snacks'`), so
+tapping a live category opens the matching local products. If your project generated
+different ids, check them with `select id, name from public.category order by id;` and
+update `src/data/categories.ts` and `src/data/products.ts`. A category added in the database
+opens as "Category not found" until A10.
+
+### Tests
+
+| # | Scenario | How | Expected |
+|---|---|---|---|
+| 1 | Live categories | `npm run week2` with a valid `.env` | Spinner, then the 6 seeded categories |
+| 2 | Edit without rebuilding | In Table Editor rename "Snacks" to "Snacks & Drinks" or change its image, then reload Home | New name/image shows; no source change. Rename it back. |
+| 3 | Missing config | Empty `EXPO_PUBLIC_SUPABASE_KEY` in `.env`, restart Expo | "Couldn't load categories" + "Supabase is not configured..." and no crash |
+| 4 | Failed request | Wrong key (e.g. add a character), or airplane mode | Error box with the API/network message and Try again |
+| 5 | Empty catalogue | Run step 1 of [database/empty_catalogue_demo.sql](database/empty_catalogue_demo.sql), reload | "No categories yet". Then run step 3 to restore. |
+| 6 | Regression | Type in search, Clear, switch tabs, open Stationery, Back | All work as in A5 |
+
+The queries Home sends were checked with the CLI checker against a local Postgres with
+the same schema, seed, grants and RLS: 6 categories in id order, all readable as `anon`.
+
 ## Run the app
 
 From the repository root (the Expo setup is shared by every week):
@@ -253,7 +320,6 @@ npm install
 npm run week2
 ```
 
-At this milestone the app still reads the local arrays in `src/data/`, exactly as in A5.
 
 ## Security
 

@@ -1,3 +1,6 @@
+// TEMPORARY (A9 checkpoint): products are still local until A10. `categoryId` uses the
+// seeded database category ids (as strings) so these match the live Home categories.
+//
 // A product the store sells. `categoryId` must match the `id` of a Category,
 // which is how a product is linked to its category.
 export type Product = {
@@ -18,7 +21,7 @@ const PHOTO_BASE =
 export const products: Product[] = [
   {
     id: 'p1',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Spiral Notebook',
     price: 85,
     quantity: '160 pages',
@@ -26,7 +29,7 @@ export const products: Product[] = [
   },
   {
     id: 'p2',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Blue Gel Pens',
     price: 50,
     quantity: 'Pack of 5',
@@ -34,7 +37,7 @@ export const products: Product[] = [
   },
   {
     id: 'p3',
-    categoryId: 'snacks',
+    categoryId: '2',
     name: 'Masala Instant Noodles',
     price: 14,
     quantity: '70 g',
@@ -42,7 +45,7 @@ export const products: Product[] = [
   },
   {
     id: 'p4',
-    categoryId: 'snacks',
+    categoryId: '2',
     name: 'Butter Cookies Tin',
     price: 120,
     quantity: '300 g',
@@ -50,7 +53,7 @@ export const products: Product[] = [
   },
   {
     id: 'p5',
-    categoryId: 'study-gear',
+    categoryId: '3',
     name: 'Geometry Box',
     price: 150,
     quantity: '1 set',
@@ -58,7 +61,7 @@ export const products: Product[] = [
   },
   {
     id: 'p6',
-    categoryId: 'study-gear',
+    categoryId: '3',
     name: 'USB Flash Drive 32 GB',
     price: 399,
     quantity: '1 piece',
@@ -66,7 +69,7 @@ export const products: Product[] = [
   },
   {
     id: 'p7',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Insulated Steel Bottle',
     price: 449,
     quantity: '750 ml',
@@ -74,7 +77,7 @@ export const products: Product[] = [
   },
   {
     id: 'p8',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Hot and Cold Lunch Flask',
     price: 599,
     quantity: '1 litre',
@@ -82,7 +85,7 @@ export const products: Product[] = [
   },
   {
     id: 'p9',
-    categoryId: 'room-essentials',
+    categoryId: '5',
     name: 'Extension Board',
     price: 349,
     quantity: '4 sockets',
@@ -90,7 +93,7 @@ export const products: Product[] = [
   },
   {
     id: 'p10',
-    categoryId: 'room-essentials',
+    categoryId: '5',
     name: 'Twin Bell Alarm Clock',
     price: 299,
     quantity: '1 piece',

@@ -39,6 +39,11 @@ const prods = await get('products?select=id,name,price,category_id&order=id.asc'
 check('products: 200', prods.res.status === 200);
 check('products: rows returned', prods.body.length > 0, `${prods.body.length} rows`);
 
+if (cats.body.length === 0 || prods.body.length === 0) {
+  console.log('\nNo rows to test with: run seed.sql and permissions.sql first.');
+  process.exit(1);
+}
+
 // 3. Products in one category
 const categoryId = cats.body[0].id;
 const inCat = await get(`products?select=id,name,price,category_id&category_id=eq.${categoryId}&order=id.asc`);

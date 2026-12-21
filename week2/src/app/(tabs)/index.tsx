@@ -1,10 +1,22 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { supabase, supabaseConfigError } from '../../../utils/supabase';
 import CategoryCard from '../../components/CategoryCard';
-import { categories, Category } from '../../data/categories';
+import { Category, CATEGORY_COLUMNS, CategoryRow, toCategory } from '../../types/category';
+
+// Where the category request is: still waiting, failed, or finished (possibly with 0 rows).
+type LoadStatus = 'loading' | 'error' | 'ready';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -12,10 +24,62 @@ export default function HomeScreen() {
   // What the student has typed in the search box.
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Categories fetched from Supabase. Without configuration we start in the error state.
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [status, setStatus] = useState<LoadStatus>(supabase ? 'loading' : 'error');
+  const [errorMessage, setErrorMessage] = useState(supabaseConfigError ?? '');
+  // Bumped by the Retry button to run the effect again.
+  const [attempt, setAttempt] = useState(0);
+
+  // Fetch the categories once when Home mounts (and again only after Retry).
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return; // the config error is already showing
+
+    // Set to true by the cleanup below. A response that arrives after Home has unmounted
+    // (or after a newer request started) is ignored instead of updating stale state.
+    let ignore = false;
+
+    async function loadCategories(db: NonNullable<typeof supabase>) {
+      try {
+        const { data, error } = await db
+          .from('category')
+          .select(CATEGORY_COLUMNS)
+          .order('id', { ascending: true });
+
+        if (ignore) return;
+        if (error) {
+          setErrorMessage(error.message);
+          setStatus('error');
+          return;
+        }
+        const rows = (data ?? []) as CategoryRow[];
+        setCategories(rows.map(toCategory)); // numeric DB ids -> string ids for navigation
+        setStatus('ready');
+      } catch (err) {
+        // e.g. no network: fetch itself throws
+        if (ignore) return;
+        setErrorMessage(err instanceof Error ? err.message : 'Network request failed.');
+        setStatus('error');
+      }
+    }
+
+    loadCategories(client);
+    return () => {
+      ignore = true;
+    };
+  }, [attempt]);
+
+  function handleRetry() {
+    setStatus('loading');
+    setErrorMessage('');
+    setAttempt((n) => n + 1);
+  }
+
   // Search text without spaces at the start or end.
   const trimmedQuery = searchQuery.trim();
 
-  // Open the category screen for the tapped card, e.g. /category/snacks.
+  // Open the category screen for the tapped card, e.g. /category/2.
   function handleCategoryPress(category: Category) {
     router.push({ pathname: '/category/[id]', params: { id: category.id } });
   }
@@ -81,12 +145,48 @@ export default function HomeScreen() {
           room.
         </Text>
 
-        {/* Category grid built from the categories array */}
-        <View style={styles.grid}>
-          {categories.map((category) => (
-            <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
-          ))}
-        </View>
+        {/* Loading: the request hasn't answered yet */}
+        {status === 'loading' && (
+          <View style={styles.stateBox}>
+            <ActivityIndicator size="large" color="#1E5945" />
+            <Text style={styles.stateText}>Loading categories...</Text>
+          </View>
+        )}
+
+        {/* Error: missing configuration or a failed request. No local fallback. */}
+        {status === 'error' && (
+          <View style={styles.infoBox}>
+            <Text style={styles.infoTitle}>Couldn&apos;t load categories</Text>
+            <Text style={styles.sectionText}>{errorMessage}</Text>
+            {supabase && (
+              <Pressable
+                style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+                onPress={handleRetry}
+                accessibilityRole="button">
+                <Text style={styles.retryText}>Try again</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {/* Empty: the request worked but the catalogue has no categories */}
+        {status === 'ready' && categories.length === 0 && (
+          <View style={styles.infoBox}>
+            <Text style={styles.infoTitle}>No categories yet</Text>
+            <Text style={styles.sectionText}>
+              The store hasn&apos;t added any categories. Check back soon.
+            </Text>
+          </View>
+        )}
+
+        {/* Category grid built from the fetched categories */}
+        {status === 'ready' && categories.length > 0 && (
+          <View style={styles.grid}>
+            {categories.map((category) => (
+              <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
+            ))}
+          </View>
+        )}
 
         <View style={styles.infoBox}>
           <Text style={styles.infoTitle}>Store hours</Text>
@@ -229,6 +329,28 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: '#45524B',
+  },
+  stateBox: {
+    alignItems: 'center',
+    paddingVertical: 32,
+  },
+  stateText: {
+    marginTop: 12,
+    fontSize: 15,
+    color: '#45524B',
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    backgroundColor: '#1E5945',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   infoBox: {
     marginTop: 20,
