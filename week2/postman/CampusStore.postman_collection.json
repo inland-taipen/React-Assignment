@@ -1,0 +1,212 @@
+{
+  "info": {
+    "name": "CampusStore Data API (A8)",
+    "description": "Read-only checks for the CampusStore Supabase Data API, plus one denied write.\n\nSet the collection variables supabase_url and supabase_key (PUBLISHABLE key only) in your own Postman copy. Never save a secret or service-role key here, and never export this collection with your values filled in.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "supabase_url", "value": "", "description": "https://<project-ref>.supabase.co" },
+    { "key": "supabase_key", "value": "", "description": "Publishable (anon) key only" },
+    { "key": "category_id", "value": "", "description": "Filled in by 'GET all categories' (first category, Stationery)" },
+    { "key": "product_id", "value": "", "description": "Filled in by 'GET all products'" },
+    { "key": "product_price", "value": "", "description": "Filled in by 'GET all products'" }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "apikey", "type": "string" },
+      { "key": "value", "value": "{{supabase_key}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. GET all categories",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test('returns category rows', () => pm.expect(rows.length).to.be.above(0));",
+              "pm.test('rows have id, name, image', () => pm.expect(rows[0]).to.have.all.keys('id', 'name', 'image'));",
+              "pm.collectionVariables.set('category_id', rows[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{supabase_url}}/rest/v1/category?select=id,name,image&order=id.asc",
+          "host": ["{{supabase_url}}"],
+          "path": ["rest", "v1", "category"],
+          "query": [
+            { "key": "select", "value": "id,name,image" },
+            { "key": "order", "value": "id.asc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. GET all products",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test('returns product rows', () => pm.expect(rows.length).to.be.above(0));",
+              "pm.test('every product has a category_id', () => rows.forEach(r => pm.expect(r.category_id).to.be.a('number')));",
+              "pm.collectionVariables.set('product_id', rows[0].id);",
+              "pm.collectionVariables.set('product_price', rows[0].price);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{supabase_url}}/rest/v1/products?select=id,name,image,quantity,price,category_id&order=id.asc",
+          "host": ["{{supabase_url}}"],
+          "path": ["rest", "v1", "products"],
+          "query": [
+            { "key": "select", "value": "id,name,image,quantity,price,category_id" },
+            { "key": "order", "value": "id.asc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. GET products in one category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const id = Number(pm.collectionVariables.get('category_id'));",
+              "const rows = pm.response.json();",
+              "pm.test('only products from category ' + id, () => rows.forEach(r => pm.expect(r.category_id).to.eql(id)));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{supabase_url}}/rest/v1/products?select=id,name,price,category_id&category_id=eq.{{category_id}}&order=id.asc",
+          "host": ["{{supabase_url}}"],
+          "path": ["rest", "v1", "products"],
+          "query": [
+            { "key": "select", "value": "id,name,price,category_id" },
+            { "key": "category_id", "value": "eq.{{category_id}}" },
+            { "key": "order", "value": "id.asc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. GET products under 100, cheapest first",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const prices = pm.response.json().map(r => Number(r.price));",
+              "pm.test('all prices < 100', () => prices.forEach(p => pm.expect(p).to.be.below(100)));",
+              "pm.test('sorted ascending', () => pm.expect(prices).to.eql([...prices].sort((a, b) => a - b)));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{supabase_url}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc",
+          "host": ["{{supabase_url}}"],
+          "path": ["rest", "v1", "products"],
+          "query": [
+            { "key": "select", "value": "id,name,price" },
+            { "key": "price", "value": "lt.100" },
+            { "key": "order", "value": "price.asc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. PATCH product price with guest key (expect denied)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('write is denied (401 or 403)', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));",
+              "pm.test('Postgres says permission denied (42501)', () => pm.expect(pm.response.json().code).to.eql('42501'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Prefer", "value": "return=representation" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"price\": {{product_price}} }",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{supabase_url}}/rest/v1/products?id=eq.{{product_id}}",
+          "host": ["{{supabase_url}}"],
+          "path": ["rest", "v1", "products"],
+          "query": [{ "key": "id", "value": "eq.{{product_id}}" }]
+        },
+        "description": "A no-op write: it sets the price to the value it already has. Even so, anon has no UPDATE privilege, so it is refused before any row is touched."
+      }
+    },
+    {
+      "name": "6. GET the same product (unchanged)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const row = pm.response.json()[0];",
+              "pm.test('price unchanged', () => pm.expect(Number(row.price)).to.eql(Number(pm.collectionVariables.get('product_price'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{supabase_url}}/rest/v1/products?select=id,name,price&id=eq.{{product_id}}",
+          "host": ["{{supabase_url}}"],
+          "path": ["rest", "v1", "products"],
+          "query": [
+            { "key": "select", "value": "id,name,price" },
+            { "key": "id", "value": "eq.{{product_id}}" }
+          ]
+        }
+      }
+    }
+  ]
+}

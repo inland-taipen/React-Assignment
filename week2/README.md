@@ -13,6 +13,7 @@ Brief: [2.md](2.md).
 |---|---|
 | `assignment-6` | Relational schema (`category` 1 → N `products`) with identity keys, constraints and RLS; controlled constraint tests. The app still uses its local arrays. |
 | `assignment-7` | Seeded catalogue (6 categories, 16 products, ids resolved by category name, re-runnable without duplicates) and SQL query exercises with recorded results. |
+| `assignment-8` | Read-only Data API: SELECT-only grants for `anon`/`authenticated`, one SELECT policy per table (unavailable products hidden), Postman collection and CLI checker, denied guest write. |
 
 ## Database schema (Assignment 6)
 
@@ -143,6 +144,105 @@ is why the queries look ids up by name.
 
 The update in Q7 is matched by the product's unique (category, name) pair, so it can only ever
 touch one row. There are no bulk updates or deletes anywhere in the scripts.
+
+## Secure Data API (Assignment 8)
+
+SQL: [database/permissions.sql](database/permissions.sql) and
+[database/availability_test.sql](database/availability_test.sql). Postman:
+[postman/CampusStore.postman_collection.json](postman/CampusStore.postman_collection.json).
+CLI checker: [scripts/verify-api.mjs](scripts/verify-api.mjs).
+
+### Which keys go where
+
+| Value | Where it lives | Why |
+|---|---|---|
+| Project URL `https://<ref>.supabase.co` | app (root `.env` → `EXPO_PUBLIC_SUPABASE_URL`), Postman | Just the address of the API. Not a secret. |
+| Publishable key (anon) | app (`EXPO_PUBLIC_SUPABASE_KEY`), Postman `apikey` header | Identifies the caller as the `anon` role and nothing more. It is visible in the app bundle, so what it can do is limited by grants and RLS. |
+| Secret / service-role key | **nowhere in this repo or the app** | Bypasses RLS and every policy. Anyone who unzips the app could read it and rewrite every price. |
+| Database password | **nowhere in this repo or the app** | A direct Postgres login, including as owner. The app never talks to Postgres directly. |
+
+### Three layers, all required
+
+1. **Table exposure:** the Data API serves the `public` schema (Project Settings → Data API).
+   That only makes `category` and `products` *addressable* at `/rest/v1/...`.
+2. **Operation privileges (GRANT):** decide *which operations* a role may attempt.
+   `anon` and `authenticated` have **only SELECT** on both tables. Supabase's default "ALL"
+   grant is revoked first. With no UPDATE privilege, Postgres refuses a PATCH before it looks
+   at a single row.
+3. **Row policies (RLS):** decide *which rows* an allowed operation sees.
+   `category`: every row (`using (true)`). `products`: only `is_available = true`.
+   There are no INSERT, UPDATE or DELETE policies.
+
+A SQL Editor query does **not** prove public access: the editor runs as an admin role that
+bypasses RLS. Public access is only proven by calling the REST API with the publishable key
+(Postman), or by `set local role anon` inside a transaction.
+
+### Verified privileges and policies
+
+Output of the verify queries at the end of `permissions.sql`, run twice. The second run
+replaced the policies instead of duplicating them:
+
+```text
+    grantee    | table_name | privileges
+---------------+------------+------------
+ anon          | category   | SELECT
+ authenticated | category   | SELECT
+ anon          | products   | SELECT
+ authenticated | products   | SELECT
+
+     role      |       tbl       | can_select | can_insert | can_update | can_delete
+---------------+-----------------+------------+------------+------------+------------
+ anon          | public.category | t          | f          | f          | f
+ authenticated | public.category | t          | f          | f          | f
+ anon          | public.products | t          | f          | f          | f
+ authenticated | public.products | t          | f          | f          | f
+
+ table_name | rls_enabled
+------------+-------------
+ category   | t
+ products   | t
+
+ tablename |             policyname             |  cmd   |        roles         |         qual
+-----------+------------------------------------+--------+----------------------+-----------------------
+ category  | Public can read categories         | SELECT | {anon,authenticated} | true
+ products  | Public can read available products | SELECT | {anon,authenticated} | (is_available = true)
+```
+
+As `anon` (`set local role anon`): 6 categories and 16 products are readable, and both
+`update products set price = price where id = 2` and an `insert` fail with
+`ERROR: permission denied for table products`.
+
+`availability_test.sql`: with Blue Gel Pens set to `is_available = false`, the `anon` read
+of Stationery returns 2 products (Sticky Notes, Spiral Notebook). After restoring it, it
+returns 3 again.
+
+### Postman
+
+1. Import `postman/CampusStore.postman_collection.json`.
+2. On the collection → **Variables**, set `supabase_url` and `supabase_key` (the
+   **publishable** key) in *Current value*. The collection sends it as the `apikey` header.
+   No `Authorization` header and no privileged key are used.
+3. Run the folder in order. Each request has tests, and requests 1 and 2 store a real category
+   id and product id/price for the later ones.
+
+| # | Request | Expected |
+|---|---|---|
+| 1 | `GET /rest/v1/category?select=id,name,image&order=id.asc` | 200, 6 categories |
+| 2 | `GET /rest/v1/products?select=id,name,image,quantity,price,category_id&order=id.asc` | 200, 16 products |
+| 3 | `GET /rest/v1/products?...&category_id=eq.{{category_id}}` | 200, only that category's products (Stationery: 3) |
+| 4 | `GET /rest/v1/products?select=id,name,price&price=lt.100&order=price.asc` | 200, 5 products, ₹14 → ₹85 |
+| 5 | `PATCH /rest/v1/products?id=eq.{{product_id}}` body `{"price": <same price>}` | **401**, `{"code":"42501","message":"permission denied for table products"}` |
+| 6 | `GET /rest/v1/products?select=id,name,price&id=eq.{{product_id}}` | 200, price unchanged |
+
+The same checks from the command line, run from the repo root with the root `.env`:
+
+```bash
+node --env-file=.env week2/scripts/verify-api.mjs
+```
+
+Save redacted results and screenshots in [docs/test-evidence/](docs/test-evidence/). Blur
+or crop the key and the project ref, and never export a Postman environment with values
+filled in.
 
 ## Run the app
 
