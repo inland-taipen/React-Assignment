@@ -7,10 +7,11 @@ Browsing only: there is no cart or checkout.
 
 ## Run it
 
+From the repository root (the Expo setup is shared by every week):
+
 ```bash
-cd week1
 npm install
-npx expo start
+npm run week1
 ```
 
 Scan the QR code with Expo Go on your phone, or press `a` for an Android emulator or `i` for
@@ -29,7 +30,7 @@ the iOS simulator.
 ## Project structure
 
 ```text
-src/
+week1/src/
   app/
     _layout.tsx         # root Stack (tabs + category screen)
     (tabs)/

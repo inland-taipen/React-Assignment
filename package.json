@@ -1,5 +1,5 @@
 {
-  "name": "campusstore-mobile",
+  "name": "react-assignment",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -32,11 +32,13 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "week1": "WEEK=week1 expo start --clear",
+    "week2": "WEEK=week2 expo start --clear",
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },
   "private": true
