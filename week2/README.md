@@ -12,6 +12,7 @@ Brief: [2.md](2.md).
 | Tag | What's in it |
 |---|---|
 | `assignment-6` | Relational schema (`category` 1 → N `products`) with identity keys, constraints and RLS; controlled constraint tests. The app still uses its local arrays. |
+| `assignment-7` | Seeded catalogue (6 categories, 16 products, ids resolved by category name, re-runnable without duplicates) and SQL query exercises with recorded results. |
 
 ## Database schema (Assignment 6)
 
@@ -84,6 +85,64 @@ NOTICE:  OK: referenced category delete blocked -> update or delete on table "ca
 ```
 
 Afterwards both tables still have 0 rows.
+
+## Seed data and SQL (Assignment 7)
+
+SQL: [database/seed.sql](database/seed.sql) and [database/queries.sql](database/queries.sql).
+
+### What gets seeded
+
+| Category | Products | Count |
+|---|---|---:|
+| Stationery | Spiral Notebook, Blue Gel Pens, Sticky Notes | 3 (odd, for the grid test) |
+| Snacks | Masala Instant Noodles, Butter Cookies Tin, Roasted Salted Peanuts, Oats and Honey Energy Bar | 4 |
+| Study Gear | Geometry Box, USB Flash Drive 32 GB, Scientific Calculator | 3 |
+| Bottles | Insulated Steel Bottle, Hot and Cold Lunch Flask, Collapsible Silicone Bottle | 3 |
+| Room Essentials | Extension Board, Twin Bell Alarm Clock, LED Desk Lamp | 3 |
+| Lab Essentials | none yet (a real category that is deliberately empty) | 0 |
+| **Total** | | **16** |
+
+- The 10 A5 products keep their names, prices, pack sizes and photos. 6 products are new.
+- Photos for the A5 items are the Wikimedia Commons photos stored in
+  [`week1/assets`](../week1/assets) and served from GitHub over HTTPS. The 6 new products use
+  **temporary** placeholder PNGs from `placehold.co`, marked `-- TEMPORARY photo` in the SQL.
+- `category_id` is never typed as a number. Each product row names its category, and the insert
+  joins on `category.name` to get whatever id the database generated.
+- **No duplicate seeds.** Categories use `on conflict (name) do nothing` and products use
+  `on conflict (category_id, name) do nothing`. A second run prints `INSERT 0 0` and changes
+  nothing.
+
+### Manual and batch insertion
+
+1. **Batch (SQL Editor):** run `seed.sql`. It inserts the 6 categories and the product batch.
+2. **Manual (Table Editor):** "Sticky Notes" (Stationery, "4 pads x 100 sheets", ₹120) is the
+   row added by hand: open `products` → Insert row, fill in name, image, quantity, price and the
+   Stationery `category_id`. It is also listed in `seed.sql` so the catalogue can be rebuilt,
+   but the unique `(category_id, name)` key means it is never stored twice, whichever way it
+   was added first.
+
+Recommended order in a new project: `schema.sql` → `seed.sql` → `constraint_tests.sql`. The
+constraint tests use up a few identity values when they roll back, so running them after the
+seed keeps the category ids at 1–6.
+
+### Query results
+
+Recorded on the seeded catalogue. Ids are the ones my project generated. Yours can differ, which
+is why the queries look ids up by name.
+
+| Query | Result |
+|---|---|
+| Q1 All categories / all products | 6 categories; 16 products |
+| Q2 Products in Snacks | Butter Cookies Tin, Masala Instant Noodles, Oats and Honey Energy Bar, Roasted Salted Peanuts (4) |
+| Q3 `name ilike '%bottle%'` | Collapsible Silicone Bottle, Insulated Steel Bottle (2) |
+| Q4a Price < ₹100, cheapest first | Masala Instant Noodles ₹14, Roasted Salted Peanuts ₹40, Blue Gel Pens ₹50, Oats and Honey Energy Bar ₹60, Spiral Notebook ₹85 (5) |
+| Q4b All by ascending price | ₹14 (Noodles) first … ₹695 (Scientific Calculator) last, 16 rows |
+| Q5 Products JOIN category | 16 rows, each with its category name |
+| Q6 Count per category (LEFT JOIN) | Stationery 3, Snacks 4, Study Gear 3, Bottles 3, Room Essentials 3, **Lab Essentials 0** |
+| Q7 Targeted image update | `UPDATE 1`: only LED Desk Lamp (id 14) now has the `…LED+Desk+Lamp+(updated)` image; the verify query returns exactly 1 row |
+
+The update in Q7 is matched by the product's unique (category, name) pair, so it can only ever
+touch one row. There are no bulk updates or deletes anywhere in the scripts.
 
 ## Run the app
 
