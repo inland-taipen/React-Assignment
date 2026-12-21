@@ -1,48 +1,173 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { supabase, supabaseConfigError } from '../../../utils/supabase';
 import ProductCard from '../../components/ProductCard';
-import { categories } from '../../data/categories';
-import { Product, products } from '../../data/products';
+import { Category, CATEGORY_COLUMNS, CategoryRow, toCategory } from '../../types/category';
+import { Product, PRODUCT_COLUMNS, ProductRow, toProduct } from '../../types/product';
 
-// One screen for every category. The `id` comes from the route, e.g. /category/snacks.
+// What the screen is showing. 'ready' covers both "has products" and "valid but empty".
+type ScreenStatus = 'loading' | 'error' | 'not-found' | 'ready';
+
+// A layout-only blank cell that keeps the last card of an odd-count grid at half width.
+// It never comes from (or goes to) the database.
+type SpacerCell = { id: string; spacer: true };
+type GridItem = Product | SpacerCell;
+
+function isSpacer(item: GridItem): item is SpacerCell {
+  return 'spacer' in item;
+}
+
+// Database ids are positive whole numbers. Anything else can't be a category.
+const VALID_ID = /^[1-9]\d*$/;
+
+// One screen for every category. The `id` comes from the route, e.g. /category/3.
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
-  // Look up the category whose id matches the route. Undefined if there's no match.
-  const category = categories.find((item) => item.id === id);
+  const [category, setCategory] = useState<Category | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [status, setStatus] = useState<ScreenStatus>('loading');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
-  // Only the products linked to this category.
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+  // The id (and Retry) is what the request depends on. When it changes, the old category and
+  // products are cleared first so the previous category never flashes on the new screen.
+  const [loadedKey, setLoadedKey] = useState('');
+  const requestKey = `${id}#${attempt}`;
+  if (loadedKey !== requestKey) {
+    setLoadedKey(requestKey);
+    setCategory(null);
+    setProducts([]);
+    setErrorMessage('');
+    if (!supabase) {
+      setStatus('error');
+      setErrorMessage(supabaseConfigError ?? '');
+    } else if (!id || !VALID_ID.test(id)) {
+      setStatus('not-found'); // e.g. /category/snacks: no request needed
+    } else {
+      setStatus('loading');
+    }
+  }
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !id || !VALID_ID.test(id)) return;
+
+    // Set by the cleanup when the id changes or the screen closes, so a slow response for the
+    // previous category can't overwrite the current one.
+    let ignore = false;
+
+    async function loadCategory(db: NonNullable<typeof supabase>, categoryId: string) {
+      try {
+        // The two queries don't depend on each other, so run them at the same time.
+        const [categoryResult, productsResult] = await Promise.all([
+          db.from('category').select(CATEGORY_COLUMNS).eq('id', categoryId).maybeSingle(),
+          db
+            .from('products')
+            .select(PRODUCT_COLUMNS)
+            .eq('category_id', categoryId) // filtered by the database, not in the app
+            .order('id', { ascending: true }),
+        ]);
+
+        if (ignore) return;
+        const error = categoryResult.error ?? productsResult.error;
+        if (error) {
+          setErrorMessage(error.message);
+          setStatus('error');
+          return;
+        }
+        if (!categoryResult.data) {
+          setStatus('not-found'); // valid number, but no such category
+          return;
+        }
+        setCategory(toCategory(categoryResult.data as CategoryRow));
+        setProducts(((productsResult.data ?? []) as ProductRow[]).map(toProduct));
+        setStatus('ready');
+      } catch (err) {
+        if (ignore) return;
+        setErrorMessage(err instanceof Error ? err.message : 'Network request failed.');
+        setStatus('error');
+      }
+    }
+
+    loadCategory(client, id);
+    return () => {
+      ignore = true;
+    };
+  }, [id, attempt]);
 
   // ADD is only a placeholder: there is no cart in this app.
   function handleAdd(product: Product) {
     Alert.alert(product.name, `Cart is coming soon. You'll be able to add ${product.name} then.`);
   }
 
+  // Odd number of products: add one blank cell so the last real card keeps its width.
+  const gridItems: GridItem[] =
+    products.length % 2 === 1 ? [...products, { id: 'layout-spacer', spacer: true }] : products;
+
+  const title = status === 'ready' && category ? category.name : 'Category';
+
   return (
     // The Stack header already covers the top, so only the other edges need safe-area padding.
     <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
-      {/* Header title: the category name, or "Category" if it wasn't found */}
-      <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
+      <Stack.Screen options={{ title }} />
 
-      {category ? (
+      {status === 'loading' && (
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color="#1E5945" />
+          <Text style={styles.stateText}>Loading products...</Text>
+        </View>
+      )}
+
+      {status === 'error' && (
+        <View style={styles.centered}>
+          <Text style={styles.notFoundTitle}>Couldn&apos;t load this category</Text>
+          <Text style={styles.notFoundText}>{errorMessage}</Text>
+          {supabase && (
+            <Pressable
+              style={({ pressed }) => [styles.homeButton, pressed && styles.pressed]}
+              onPress={() => setAttempt((n) => n + 1)}
+              accessibilityRole="button">
+              <Text style={styles.homeButtonText}>Try again</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      {status === 'ready' && category && (
         <FlatList
-          data={categoryProducts}
+          data={gridItems}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <ProductCard product={item} onAdd={handleAdd} />}
+          renderItem={({ item }) =>
+            isSpacer(item) ? (
+              <View style={styles.spacerCell} />
+            ) : (
+              <ProductCard product={item} onAdd={handleAdd} />
+            )
+          }
           numColumns={2}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.content}
-          // Shown above the products: photo, name and how many products there are.
+          // Shown above the products: photo, name and how many real products there are.
           ListHeaderComponent={
             <View style={styles.listHeader}>
               <Image source={{ uri: category.image }} style={styles.banner} />
               <Text style={styles.title}>{category.name}</Text>
               <Text style={styles.countText}>
-                {categoryProducts.length} {categoryProducts.length === 1 ? 'product' : 'products'}
+                {products.length} {products.length === 1 ? 'product' : 'products'}
               </Text>
             </View>
           }
@@ -56,7 +181,9 @@ export default function CategoryScreen() {
             </View>
           }
         />
-      ) : (
+      )}
+
+      {status === 'not-found' && (
         <View style={styles.notFound}>
           <View style={styles.notFoundIcon}>
             <Text style={styles.notFoundIconText}>?</Text>
@@ -109,6 +236,21 @@ const styles = StyleSheet.create({
   },
   row: {
     justifyContent: 'space-between',
+  },
+  // Same width as ProductCard (48%), but empty and invisible: layout only.
+  spacerCell: {
+    width: '48%',
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  stateText: {
+    marginTop: 12,
+    fontSize: 15,
+    color: '#45524B',
   },
   emptyBox: {
     padding: 16,

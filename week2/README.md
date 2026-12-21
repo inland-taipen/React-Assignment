@@ -7,6 +7,56 @@ It is still a browsing app: there is no cart, checkout or login.
 
 Brief: [2.md](2.md).
 
+## Architecture
+
+```text
+Supabase project (PostgreSQL)                         Expo app (week2/src)
+┌──────────────────────────────┐   HTTPS + publishable key   ┌──────────────────────────────┐
+│ public.category  1 ─┐        │ ◄────────────────────────── │ utils/supabase.ts (client)   │
+│ public.products  N ─┘ FK     │   GET /rest/v1/category      │ Home: categories             │
+│ RLS on; anon/authenticated:  │   GET /rest/v1/products      │ /category/[id]: category +   │
+│ SELECT only, SELECT policies │      ?category_id=eq.<id>    │   its products (Promise.all) │
+└──────────────────────────────┘                             └──────────────────────────────┘
+```
+
+All categories and products come from Supabase. The app has no bundled catalogue data, and the
+database is read-only from the app (ADD only shows an Alert).
+
+## Project structure
+
+```text
+React-Assignment/            shared Expo setup: package.json, app.config.js, tsconfig, icons, .env
+week2/
+  2.md                       assignment brief
+  .env.example               blank EXPO_PUBLIC_ placeholders (copy to ../.env)
+  database/
+    schema.sql               A6 tables, constraints, RLS
+    constraint_tests.sql     A6 controlled failure tests
+    seed.sql                 A7 categories + products
+    queries.sql              A7 query exercises
+    permissions.sql          A8 grants + SELECT policies + verification
+    availability_test.sql    A8 is_available demo
+    empty_catalogue_demo.sql A9 controlled empty response
+  postman/                   A8 collection (no keys saved)
+  scripts/verify-api.mjs     A8 CLI checks with the publishable key
+  utils/supabase.ts          shared Supabase client + readable config error
+  src/
+    app/
+      _layout.tsx            root Stack
+      (tabs)/_layout.tsx     Home / Explore tabs
+      (tabs)/index.tsx       Home: live categories
+      (tabs)/explore.tsx
+      category/[id].tsx      live category + products
+    components/
+      CategoryCard.tsx
+      ProductCard.tsx
+    types/
+      category.ts            CategoryRow / Category / toCategory
+      product.ts             ProductRow / Product / toProduct
+  docs/test-evidence/        redacted evidence
+  docs/screenshots/
+```
+
 ## Milestones
 
 | Tag | What's in it |
@@ -15,6 +65,7 @@ Brief: [2.md](2.md).
 | `assignment-7` | Seeded catalogue (6 categories, 16 products, ids resolved by category name, re-runnable without duplicates) and SQL query exercises with recorded results. |
 | `assignment-8` | Read-only Data API: SELECT-only grants for `anon`/`authenticated`, one SELECT policy per table (unavailable products hidden), Postman collection and CLI checker, denied guest write. |
 | `assignment-9` | Expo connected to Supabase (`utils/supabase.ts`, env vars). Home fetches categories live with loading, error and empty states, and ignores stale responses. The category screen still uses local products, aligned to the DB ids (checkpoint). |
+| `assignment-10` | Live category screen: route id → `Promise.all` of category (`eq` + `maybeSingle`) and products (`eq('category_id')`), with distinct loading, error, not-found and empty states and stale-response guards. Odd grids get a layout-only spacer cell. Local catalogue files removed. |
 
 ## Database schema (Assignment 6)
 
@@ -311,16 +362,124 @@ opens as "Category not found" until A10.
 The queries Home sends were checked with the CLI checker against a local Postgres with
 the same schema, seed, grants and RLS: 6 categories in id order, all readable as `anon`.
 
+## Live product catalogue (Assignment 10)
+
+### Data flow on `/category/[id]`
+
+1. `useLocalSearchParams<{ id: string }>()` reads the route id.
+2. If the id isn't a positive whole number (e.g. `/category/snacks`), the screen shows
+   **Category not found** without sending a request.
+3. Otherwise two independent queries run together with `Promise.all`:
+   - `from('category').select('id, name, image').eq('id', id).maybeSingle()` returns one row,
+     or `null` when the id doesn't exist. `maybeSingle` turns "0 rows" into `null` instead
+     of an error, the server-side version of A5's `categories.find`.
+   - `from('products').select('id, name, image, category_id, quantity, price').eq('category_id', id).order('id')`
+     is filtered **by the database**, the server-side version of A5's `products.filter`.
+     Only that category's rows are downloaded.
+4. Rows are normalised by `toCategory` / `toProduct`: ids become strings, `price` becomes a
+   `number`, and `categoryId` is now `category_id` everywhere.
+
+### States
+
+| Status | When | Shows |
+|---|---|---|
+| `loading` | request in flight | spinner + "Loading products..." |
+| `error` | missing config, API error, network failure | "Couldn't load this category", the message, Try again |
+| `not-found` | non-numeric id, or `maybeSingle` returned `null` | "Category not found" + Back to Home |
+| `ready`, 0 products | real category, no rows | header with "0 products" + "No products yet" |
+| `ready`, products | real category with rows | header (photo, name, count) + 2-column grid |
+
+- **Route changes:** the request depends on `[id, attempt]`. When the id changes, the screen
+  clears the old category and products and goes back to `loading` during render, so the
+  previous category never flashes.
+- **Stale responses:** each effect run has its own `ignore` flag, set by the cleanup. A slow
+  response for the previous id (or after Back) is dropped.
+
+### Grid
+
+- `FlatList` with `numColumns={2}`, `keyExtractor={(item) => item.id}` (unique string DB ids)
+  and `columnWrapperStyle` spacing.
+- **Odd counts:** the list gets one extra `{ id: 'layout-spacer', spacer: true }` item,
+  rendered as an empty `View` 48% wide. The last real card keeps its width instead of
+  stretching. The spacer exists only in the UI: it isn't a `Product`, is never saved, and
+  the header count uses `products.length`, so it excludes the spacer.
+- `ProductCard` is unchanged apart from its `Product` type import. ADD still shows the
+  product-specific "Cart is coming soon" Alert. There is no cart state, counter, login or
+  persistence.
+
+### Removed
+
+`src/data/categories.ts` and `src/data/products.ts` are deleted, and no file imports them.
+Every category and product now comes from Supabase.
+
+### Test scenarios
+
+| # | Scenario | Steps | Expected |
+|---|---|---|---|
+| 1 | Matching products | Open each category | Only its own products (Stationery 3, Snacks 4, Study Gear 3, Bottles 3, Room Essentials 3) |
+| 2 | Odd-count grid | Open Stationery (3) | Third card is half width, beside an empty cell; header says "3 products" |
+| 3 | Valid empty category | Open Lab Essentials | "0 products" + "No products yet" (or add a temporary test category in Table Editor and delete it afterwards) |
+| 4 | Unknown numeric id | Open `campusstore://category/999` (web: `/category/999`) | "Category not found", no crash |
+| 5 | Non-numeric id | `/category/snacks` | "Category not found", no request sent |
+| 6 | New product appears | Insert a product in Table Editor (e.g. "Safety Goggles", Lab Essentials, ₹180), go Back and reopen | It's listed; no source edit |
+| 7 | Edited product | Change a product's price or image in Supabase, reopen its category | New value shows |
+| 8 | Request error | Wrong key in `.env` or airplane mode | Error state with message and Try again, different from not-found and empty |
+| 9 | Switching and Back | Open Snacks → Back → Bottles → Back | Each screen shows only its own data; Back returns to Home |
+| 10 | Regression | Search preview, Clear, tabs, ADD | Same as A5; ADD alert names the product |
+
+Query-level evidence (the same queries the screen sends, run with supabase-js against a
+local copy of the schema, seed, grants and RLS):
+
+```text
+/category/1:   ready, 3 products (odd -> 1 spacer cell): Sticky Notes ₹120, Blue Gel Pens ₹50, Spiral Notebook ₹85 [Stationery]
+/category/2:   ready, 4 products [Snacks]
+/category/6:   ready, empty -> "No products yet" [Lab Essentials]
+/category/999: Category not found
+insert "Safety Goggles" into Lab Essentials -> /category/6: ready, 1 product
+set is_available = false                   -> /category/6: ready, empty
+API unreachable                            -> error: TypeError: fetch failed
+```
+
+`npx tsc --noEmit` (run from the repo root: `npm run typecheck`) passes.
+
+### Known limitations
+
+- Photos load from external HTTPS hosts (GitHub raw files and `placehold.co`). Without a
+  network connection, or if a host is down, the card shows its pale green image background,
+  but the product data still renders. The six `placehold.co` images are temporary
+  placeholders.
+- Data loads when a screen mounts. Changes made in Supabase appear after reopening the
+  category or reloading Home (there is no realtime, which is out of scope).
+
+### Screenshots
+
+Save these in [docs/screenshots/](docs/screenshots/) from your own device run:
+`a9-home-live.png` (live categories), `a9-error.png` (missing config),
+`a10-stationery-odd.png` (3-card grid), `a10-empty.png` (Lab Essentials),
+`a10-not-found.png` (`/category/999`).
+
 ## Run the app
 
-From the repository root (the Expo setup is shared by every week):
+Setup from scratch:
+
+1. In your own Supabase project's SQL Editor, run in order: `database/schema.sql` →
+   `database/seed.sql` → `database/constraint_tests.sql` → `database/permissions.sql`.
+2. From the repository root (the Expo setup is shared by every week):
 
 ```bash
 npm install
-npm run week2
+cp week2/.env.example .env      # then fill in the URL and the publishable key
+npm run week2                   # Expo Go: scan the QR code; or press a / i / w
+npm run typecheck               # TypeScript check for all weeks
 ```
 
 
-## Security
+## Security model
 
-No database password, secret key, service-role key or access token is stored in this repo.
+- The app and Postman only ever use the **publishable** key. It identifies the `anon`
+  role and is safe to ship, because:
+  - `anon`/`authenticated` have only SELECT on `category` and `products`.
+  - RLS is on, with one SELECT policy per table (`products` only exposes `is_available` rows).
+  - There are no write policies, so writes fail with `42501 permission denied` (A8 test).
+- No database password, secret key, service-role key, access token or `.env` is committed.
+  `.env` is git-ignored in the repo root. `week2/.env.example` has blank values only.
